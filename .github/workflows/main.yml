@@ -1,0 +1,60 @@
+name: Build APK Bahasa Indonesia
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil repo lapisan
+        uses: actions/checkout@v4
+
+      - name: Ambil sumber asli v0.5.0
+        run: git clone --depth 1 --branch v0.5.0 https://github.com/ldjx7/multi-agent-account-manager.git app
+
+      - name: Pasang lapisan Bahasa Indonesia
+        run: cat overlay/overlay-*.part | base64 -d | tar -xzf - -C app
+
+      - name: Siapkan Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Siapkan Rust (target Android arm64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Tentukan NDK terpasang
+        run: echo "NDK_HOME=$(ls -d $ANDROID_HOME/ndk/* | sort -V | tail -n 1)" >> "$GITHUB_ENV"
+
+      - name: Pasang dependensi frontend
+        working-directory: app
+        run: npm ci
+
+      - name: Bangun APK (debug, arm64)
+        working-directory: app
+        run: |
+          npm run tauri -- android init
+          npm run tauri -- android build --apk --debug --target aarch64
+
+      - name: Terbitkan APK ke Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-terbaru
+          name: APK Diehao Bahasa Indonesia (terbaru)
+          files: app/src-tauri/gen/android/app/build/outputs/apk/**/app-*.apk
