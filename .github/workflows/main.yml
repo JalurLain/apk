@@ -15,6 +15,11 @@ jobs:
       - name: Ambil repo lapisan
         uses: actions/checkout@v4
 
+      - name: Pasang kunci tanda tangan tetap
+        run: |
+          mkdir -p ~/.android
+          echo "${{ secrets.ANDROID_DEBUG_KEYSTORE }}" | base64 -d > ~/.android/debug.keystore
+
       - name: Ambil sumber asli v0.5.0
         run: git clone --depth 1 --branch v0.5.0 https://github.com/ldjx7/multi-agent-account-manager.git app
 
@@ -58,3 +63,4 @@ jobs:
           tag_name: apk-terbaru
           name: APK Diehao Bahasa Indonesia (terbaru)
           files: app/src-tauri/gen/android/app/build/outputs/apk/**/app-*.apk
+          
